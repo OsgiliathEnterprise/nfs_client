@@ -6,7 +6,7 @@
     company_realm_password: '123ADMin'
     company_ad_password: '123ADmPass'
     configure_nfs: True
-    preferred_nic: "eth1"
+    preferred_nic: "enp0s5"
     standalone_role: False
     nfs_mountpoints:
       - host: datastore.osgiliath.test
