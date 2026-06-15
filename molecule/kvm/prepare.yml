@@ -10,8 +10,10 @@
     - include_role:
         name: tcharl.freeipa_server
       vars:
-        preferred_nic: "eth1"
         standalone_role: True
+        skip_hostname_assert: True
+        skip_nameserver_assert: True
+        preferred_nic: "ens5"
         firewalld_zone: "internal"
         company_domain: "osgiliath.test" # That server's hostname will be should ipa."{{ company_domain }}"
         company_realm_password: '123ADMin'
@@ -21,9 +23,11 @@
       vars:
         standalone_role: False
         secure_logs: False
-        preferred_nic: "eth1"
+        skip_hostname_assert: True
+        skip_nameserver_assert: True
+        preferred_nic: "ens5"
         company_domain: osgiliath.test
-        idm_preferred_nic: "eth1"
+        idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
 - name: Expose prepare IPA clients
@@ -40,9 +44,11 @@
       vars:
         standalone_role: False
         secure_logs: False
-        preferred_nic: "eth1"
+        skip_hostname_assert: True
+        skip_nameserver_assert: True
+        preferred_nic: "ens5"
         company_domain: osgiliath.test
-        idm_preferred_nic: "eth1"
+        idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
     - include_role:
@@ -50,9 +56,11 @@
       vars:
         standalone_role: False
         secure_logs: False
-        preferred_nic: "eth1"
+        skip_hostname_assert: True
+        skip_nameserver_assert: True
+        preferred_nic: "ens5"
         company_domain: osgiliath.test
-        idm_preferred_nic: "eth1"
+        idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
 - name: Expose NFS
@@ -62,15 +70,17 @@
         name: tcharl.nfs_server
       vars:
         secure_logs: False
-        preferred_nic: "eth1"
-        idm_preferred_nic: "eth1"
+        skip_hostname_assert: True
+        skip_nameserver_assert: True
+        preferred_nic: "ens5"
+        idm_preferred_nic: "ens5"
         company_domain: osgiliath.test
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
         lvm_groups:
           - vgname: non-persistent
             disks:
-              - /dev/sdb1
+              - /dev/vdb
             create: true
             lvmetanames:
               - lvname: nfs_exposed

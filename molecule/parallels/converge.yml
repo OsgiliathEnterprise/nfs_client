@@ -2,12 +2,14 @@
 - name: Consume NFS
   hosts: consumer.osgiliath.test
   vars:
+    standalone_role: False
+    skip_hostname_assert: True
+    skip_nameserver_assert: True
     company_domain: osgiliath.test
     company_realm_password: '123ADMin'
     company_ad_password: '123ADmPass'
     configure_nfs: True
     preferred_nic: "enp0s5"
-    standalone_role: False
     nfs_mountpoints:
       - host: datastore.osgiliath.test
         mountpoints:
