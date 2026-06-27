@@ -10,6 +10,7 @@
     company_ad_password: '123ADmPass'
     configure_nfs: True
     preferred_nic: "enp0s5"
+    secure_logs: False
     nfs_mountpoints:
       - host: datastore.osgiliath.test
         mountpoints:

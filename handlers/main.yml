@@ -1,11 +1,10 @@
 ---
-# handlers file for lvm
+# handlers file for nfs_client
 
 - name: Handler | reload-automount
-  ansible.builtin.shell: |
-    set -o pipefail && echo '{{ company_realm_password }}' | kinit admin > /dev/null
-    ipa-client-automount --uninstall
-    ipa-client-automount --location=default -U
+  freeipa.ansible_freeipa.ipaclient_setup_automount:
+    servers: "{{ groups[idm_group] }}"
+    automount_location: default
   become: true
   changed_when: false
   listen: nfs_client | handler | reload-automount
@@ -14,18 +13,16 @@
   ansible.builtin.service:
     name: "autofs"
     state: restarted
-    enabled: True
+    enabled: true
   become: true
   changed_when: false
   listen: nfs_client | handler | reload-automount
 
 - name: Handler | refresh automount
-  ansible.builtin.shell: |
-    set -o pipefail && echo '{{ company_realm_password }}' | kinit admin > /dev/null
-    ipa-client-automount -U
-  failed_when: false
+  ansible.builtin.command: ipa-client-automount -U
+  become: true
   changed_when: false
-  become: True
+  failed_when: false
   listen: nfs_client | handler | reload-automount
 
 - name: Handler | restart sssd after modifications

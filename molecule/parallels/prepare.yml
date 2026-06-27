@@ -79,7 +79,7 @@
         lvm_groups:
           - vgname: non-persistent
             disks:
-              - /dev/sdb1
+              - /dev/sdb
             create: true
             lvmetanames:
               - lvname: nfs_exposed
