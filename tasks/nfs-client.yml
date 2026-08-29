@@ -1,15 +1,21 @@
 ---
+- name: Nfs-client | ensure nfsclients hostgroup
+  freeipa.ansible_freeipa.ipahostgroup:
+    ipaadmin_password: "{{ company_realm_password }}"
+    name: nfsclients
+    state: present
+  become: true
+  no_log: "{{ secure_logs }}"
+
 - name: Nfs-client | add host to nfsclients group
   freeipa.ansible_freeipa.ipahostgroup:
     ipaadmin_password: "{{ company_realm_password }}"
+    name: nfsclients
     host:
       - "{{ nfs_client_host }}"
-    hostgroup:
-      - nfsclients
     action: member
-  failed_when: False
-  changed_when: False
-  become: True
+  become: true
+  no_log: "{{ secure_logs }}"
 
 - name: Nfs-client | iterate over mountpoints to configure automount
   ansible.builtin.include_tasks: nfs-client-automount-conf.yml

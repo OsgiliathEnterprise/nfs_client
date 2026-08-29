@@ -1,12 +1,17 @@
 ---
 # handlers file for nfs_client
+#
+# Handlers only run when a notifying task reported an actual change, so on a no-op
+# re-run they never execute and cannot break idempotence. They therefore report
+# their real effect (no blanket `changed_when: false`): each one below performs
+# work whenever it fires, so letting the module's own changed status through is
+# accurate.
 
 - name: Handler | reload-automount
   freeipa.ansible_freeipa.ipaclient_setup_automount:
     servers: "{{ groups[idm_group] }}"
     automount_location: default
   become: true
-  changed_when: false
   listen: nfs_client | handler | reload-automount
 
 - name: Handler | refresh autofs
@@ -15,21 +20,26 @@
     state: restarted
     enabled: true
   become: true
-  changed_when: false
   listen: nfs_client | handler | reload-automount
 
+# `ipa-client-automount -U` exits rc=3 ("An automount location is already configured",
+# CLIENT_ALREADY_CONFIGURED) when the location is already set — a legitimate no-op.
+# rc=0 means the location was configured/updated; any other exit code is a real error.
 - name: Handler | refresh automount
   ansible.builtin.command: ipa-client-automount -U
   become: true
-  changed_when: false
-  failed_when: false
+  register: automount_refresh
+  failed_when: automount_refresh.rc not in [0, 3]
+  changed_when: automount_refresh.rc == 0
   listen: nfs_client | handler | reload-automount
 
+# A full restart (not a reload) is required for sssd to pick up config changes.
+# Note the restart re-runs sssd.service ExecStartPre (`chmod -R g+r /etc/sssd`),
+# which is why tasks managing /etc/sssd files must target mode 0640, not 0600.
 - name: Handler | restart sssd after modifications
   ansible.builtin.systemd:
     name: "sssd"
     state: restarted
     enabled: true
-  changed_when: false
   become: true
   listen: nfs_client | handler | reload-sssd

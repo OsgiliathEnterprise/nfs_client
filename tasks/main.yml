@@ -4,6 +4,9 @@
 - name: Facts
   ansible.builtin.include_tasks: facts.yml
 
+- name: Prereq
+  ansible.builtin.include_tasks: prereq.yml
+
 - name: Network file system client
   ansible.builtin.include_tasks: nfs-client.yml
   when:

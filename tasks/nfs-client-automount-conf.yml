@@ -8,7 +8,10 @@
     value: 'nss, pam, ssh, sudo, autofs'
     backup: yes
     state: present
-    mode: "0600"
+    # sssd.service ExecStartPre runs `chmod -R g+r /etc/sssd` on every start, so the
+    # steady-state mode is 0640. Enforcing 0600 fought that and reported changed on
+    # every run following an sssd restart.
+    mode: "0640"
   become: yes
 
 - name: Nfs-client-automount-conf | loop over mounpoints
