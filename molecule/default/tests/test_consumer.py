@@ -26,8 +26,8 @@ def test_sssd_krb5_renewal_lines_are_present(host):
 
 
 def test_sssd_conf_mode_matches_service_expectation(host):
-    # sssd.service ExecStartPre enforces `chmod -R g+r /etc/sssd` on every start,
-    # so the steady-state mode is 0640. The role must target that same mode or it
+    # sssd.service ExecStartPre enforces `chmod -R g+r /etc/sssd`,
+    # the steady-state mode is 0640. The role must target that same mode or it
     # reports changed on every run following an sssd restart.
     with host.sudo():
         cmd = host.run("stat -c '%a' /etc/sssd/sssd.conf")
