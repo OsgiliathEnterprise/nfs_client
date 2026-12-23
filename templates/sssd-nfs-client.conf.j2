@@ -1,0 +1,6 @@
+[sssd]
+services = {{ nfs_client_sssd_services }}
+
+[domain/{{ company_domain }}]
+krb5_renewable_lifetime = {{ nfs_client_krb5_renewable_lifetime }}
+krb5_renew_interval = {{ nfs_client_krb5_renew_interval }}

@@ -36,14 +36,21 @@
 #  loop_control:
 #    loop_var: nfs_server
 
-- name: Nfs-client | configure kerb ticket auto renewal
-  ansible.builtin.lineinfile:
-    path: /etc/sssd/sssd.conf
-    regexp: "{{ item.regexp }}"
-    insertafter: '^\[domain/{{ company_domain }}\]'
-    line: "{{ item.line }}"
-  with_items:
-    - { regexp: '^krb5_renewable_lifetime = 50d', line: 'krb5_renewable_lifetime = 50d' }
-    - { regexp: '^krb5_renew_interval = 3600', line: 'krb5_renew_interval = 3600' }
+- name: Nfs-client | ensure sssd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/sssd/conf.d
+    state: directory
+    owner: root
+    group: sssd
+    mode: '0750'
+  become: true
+
+- name: Nfs-client | configure sssd drop-in
+  ansible.builtin.template:
+    src: sssd-nfs-client.conf.j2
+    dest: /etc/sssd/conf.d/50-nfs-client.conf
+    owner: root
+    group: sssd
+    mode: '0640'
   notify: nfs_client | handler | reload-sssd
   become: true

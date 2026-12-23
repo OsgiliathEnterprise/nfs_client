@@ -3,7 +3,7 @@ testinfra_hosts = ["consumer.osgiliath.test"]
 
 def test_autofs_is_activated_in_sssd(host):
     with host.sudo():
-        command = r"""cat /etc/sssd/sssd.conf | \
+        command = r"""cat /etc/sssd/conf.d/50-nfs-client.conf | \
         egrep -c 'services.*=.*autofs'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
@@ -19,8 +19,9 @@ def test_autofs_service_is_active(host):
 def test_sssd_krb5_renewal_lines_are_present(host):
     with host.sudo():
         command = r"""grep -c 'krb5_renewable_lifetime = 50d' \
-            /etc/sssd/sssd.conf && grep -c 'krb5_renew_interval = 3600' \
-            /etc/sssd/sssd.conf"""
+            /etc/sssd/conf.d/50-nfs-client.conf && \
+            grep -c 'krb5_renew_interval = 3600' \
+            /etc/sssd/conf.d/50-nfs-client.conf"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
 
@@ -30,8 +31,14 @@ def test_sssd_conf_mode_matches_service_expectation(host):
     # the steady-state mode is 0640. The role must target that same mode or it
     # reports changed on every run following an sssd restart.
     with host.sudo():
-        cmd = host.run("stat -c '%a' /etc/sssd/sssd.conf")
+        cmd = host.run("stat -c '%a' /etc/sssd/conf.d/50-nfs-client.conf")
     assert '640' in cmd.stdout
+
+
+def test_sssd_configuration_is_valid(host):
+    with host.sudo():
+        cmd = host.run("sssctl config-check")
+    assert cmd.exit_status == 0, cmd.stderr
 
 
 def test_sssd_service_is_active(host):
