@@ -4,3 +4,6 @@
 keytab_path: '/etc/krb5.keytab'
 standalone_role: True
 secure_logs: Yes
+nfs_client_sssd_services: 'nss, pam, ssh, sudo, autofs'
+nfs_client_krb5_renewable_lifetime: '50d'
+nfs_client_krb5_renew_interval: 3600
