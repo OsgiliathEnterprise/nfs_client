@@ -22,7 +22,7 @@ driver:
   provider:
     name: libvirt
 platforms:
-  - name: idm.osgiliath.test
+  - name: idm.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-fedora-cloud-44-libvirt}
     box_url: ${TESTBOX_URL:-https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-44-1.7.x86_64.vagrant.libvirt.box}
     provider_options:
@@ -36,7 +36,7 @@ platforms:
         # virtualbox__intnet: "internalnetwork"
     groups:
       - ipaservers
-  - name: consumer.osgiliath.test
+  - name: consumer.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-fedora-cloud-44-libvirt}
     box_url: ${TESTBOX_URL:-https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-44-1.7.x86_64.vagrant.libvirt.box}
     provider_options:
@@ -50,7 +50,8 @@ platforms:
         # ip: "192.168.50.4"
     groups:
       - ipaclients
-  - name: datastore.osgiliath.test
+      - consumer
+  - name: datastore.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-fedora-cloud-44-libvirt}
     box_url: ${TESTBOX_URL:-https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Vagrant-libvirt-44-1.7.x86_64.vagrant.libvirt.box}
     provider_options:
@@ -64,6 +65,7 @@ platforms:
         # ip: "192.168.50.5"
     groups:
       - ipaclients
+      - datastore
     provider_raw_config_args:
       - "storage :file, :size => '1G', :device => 'vdb'"
 provisioner:

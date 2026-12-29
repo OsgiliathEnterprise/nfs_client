@@ -1,7 +1,7 @@
 ---
 - name: Prepare IDM server
   hosts:
-    - idm.osgiliath.test
+    - ipaservers
   tasks:
     - name: "install fedora ansible prerequisites"
       ansible.builtin.raw: dnf install -y python3 python3-libdnf5
@@ -14,7 +14,7 @@
         skip_hostname_assert: True
         skip_nameserver_assert: True
         preferred_nic: "ens5"
-        company_domain: "osgiliath.test" # That server's hostname will be should ipa."{{ company_domain }}"
+        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}" # That server's hostname will be should ipa."{{ company_domain }}"
         firewalld_zone: "internal"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
@@ -25,15 +25,15 @@
         secure_logs: False
         skip_hostname_assert: True
         skip_nameserver_assert: True
-        company_domain: osgiliath.test
+        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
         preferred_nic: "ens5"
         idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
 - name: Expose prepare IPA clients
   hosts:
-   - datastore.osgiliath.test
-   - consumer.osgiliath.test
+   - datastore
+   - consumer
   tasks:
     - name: "install fedora ansible prerequisites"
       ansible.builtin.raw: dnf install -y python3 python3-libdnf5
@@ -46,7 +46,7 @@
         secure_logs: False
         skip_hostname_assert: True
         skip_nameserver_assert: True
-        company_domain: osgiliath.test
+        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
         preferred_nic: "ens5"
         idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
@@ -58,19 +58,19 @@
         secure_logs: False
         skip_hostname_assert: True
         skip_nameserver_assert: True
-        company_domain: osgiliath.test
+        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
         preferred_nic: "ens5"
         idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
 - name: Expose NFS
-  hosts: datastore.osgiliath.test
+  hosts: datastore
   tasks:
     - include_role:
         name: tcharl.nfs_server
       vars:
         secure_logs: False
-        company_domain: osgiliath.test
+        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
         skip_hostname_assert: True
         skip_nameserver_assert: True
         preferred_nic: "ens5"

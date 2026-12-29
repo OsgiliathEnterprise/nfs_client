@@ -1,18 +1,18 @@
 ---
 - name: Consume NFS
-  hosts: consumer.osgiliath.test
+  hosts: consumer
   vars:
     standalone_role: False
     skip_hostname_assert: True
     skip_nameserver_assert: True
-    company_domain: osgiliath.test
+    company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
     company_realm_password: '123ADMin'
     company_ad_password: '123ADmPass'
     configure_nfs: True
     preferred_nic: "enp0s5"
     secure_logs: False
     nfs_mountpoints:
-      - host: datastore.osgiliath.test
+      - host: "datastore.{{ company_domain }}"
         mountpoints:
          - remote: /var/nfs
            # insecure: yes, min_ip_to_share: 192.168.1.128

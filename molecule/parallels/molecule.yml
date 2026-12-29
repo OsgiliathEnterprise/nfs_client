@@ -22,7 +22,7 @@ driver:
   provider:
     name: parallels
 platforms:
-  - name: idm.osgiliath.test
+  - name: idm.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-bento/fedora-43}
     provider_options:
       cpus: 2
@@ -35,7 +35,7 @@ platforms:
         # virtualbox__intnet: "internalnetwork"
     groups:
       - ipaservers
-  - name: consumer.osgiliath.test
+  - name: consumer.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-bento/fedora-43}
     provider_options:
       cpus: 2
@@ -48,7 +48,8 @@ platforms:
         # virtualbox__intnet: "internalnetwork"
     groups:
       - ipaclients
-  - name: datastore.osgiliath.test
+      - consumer
+  - name: datastore.${MOLECULE_DOMAIN:-nfsc.test}
     box: ${TESTBOX:-bento/fedora-43}
     provider_options:
       cpus: 2
@@ -61,6 +62,7 @@ platforms:
         # virtualbox__intnet: "internalnetwork"
     groups:
       - ipaclients
+      - datastore
     provider_raw_config_args:
       - "customize ['set', :id, '--device-add', 'hdd', '--size', '840']"
 provisioner:

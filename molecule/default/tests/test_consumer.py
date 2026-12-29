@@ -1,4 +1,9 @@
-testinfra_hosts = ["consumer.osgiliath.test"]
+import os
+import testinfra.utils.ansible_runner
+DOMAIN = os.environ.get("MOLECULE_DOMAIN", "nfsc.test")
+testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
+    os.environ["MOLECULE_INVENTORY_FILE"]
+).get_hosts("consumer")
 
 
 def test_autofs_is_activated_in_sssd(host):

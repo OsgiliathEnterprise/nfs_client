@@ -1,4 +1,9 @@
-testinfra_hosts = ["idm.osgiliath.test"]
+import os
+import testinfra.utils.ansible_runner
+DOMAIN = os.environ.get("MOLECULE_DOMAIN", "nfsc.test")
+testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
+    os.environ["MOLECULE_INVENTORY_FILE"]
+).get_hosts("ipaservers")
 
 
 def test_nfsclients_hostgroup_exists(host):
@@ -13,9 +18,9 @@ def test_nfsclients_hostgroup_exists(host):
 
 def test_consumer_is_member_of_nfsclients_hostgroup(host):
     with host.sudo():
-        command = r"""echo '123ADMin' | \
+        command = rf"""echo '123ADMin' | \
         kinit admin > /dev/null && \
-        ipa hostgroup-find --hosts=consumer.osgiliath.test | \
+        ipa hostgroup-find --hosts=consumer.{DOMAIN} | \
         grep -c 'nfsclients'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
@@ -23,10 +28,10 @@ def test_consumer_is_member_of_nfsclients_hostgroup(host):
 
 def test_consumer_automount_map_exists(host):
     with host.sudo():
-        command = r"""echo '123ADMin' | \
+        command = rf"""echo '123ADMin' | \
         kinit admin > /dev/null && \
-        ipa automountmap-find default auto.consumer.osgiliath.test.net | \
-        grep -c 'auto.consumer.osgiliath.test.net'"""
+        ipa automountmap-find default auto.consumer.{DOMAIN}.net | \
+        grep -c 'auto.consumer.{DOMAIN}.net'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
 

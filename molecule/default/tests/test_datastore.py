@@ -1,4 +1,9 @@
-testinfra_hosts = ["datastore.osgiliath.test"]
+import os
+import testinfra.utils.ansible_runner
+DOMAIN = os.environ.get("MOLECULE_DOMAIN", "nfsc.test")
+testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
+    os.environ["MOLECULE_INVENTORY_FILE"]
+).get_hosts("datastore")
 
 
 def test_nfs_is_exported(host):
@@ -13,7 +18,7 @@ def test_nfs_keytab_is_configured(host):
     # itself: an NFS service ticket is minted from the host keytab into a
     # throwaway cache, following the NFS server role's scratch-cache pattern,
     # and removed right after the query.
-    service = "nfs/datastore.osgiliath.test"
+    service = f"nfs/datastore.{DOMAIN}"
     cache = "/tmp/testinfra-nfs-keytab-check.ccache"
     with host.sudo():
         command = (
