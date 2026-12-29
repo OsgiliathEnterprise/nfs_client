@@ -1,0 +1,10 @@
+* xref:index.adoc[Overview (Why · What · How)]
+* xref:toc.adoc[Table of Contents]
+* Why
+** xref:why/explanation/freeipa-automount-rationale.adoc[FreeIPA Automounts vs Static fstab & CSI Handoff]
+* What
+** xref:what/explanation/sssd-autofs-architecture.adoc[FreeIPA Automount Maps & SSSD Renewal Architecture]
+* How
+** xref:how/how-to/configure-mountpoints-user.adoc[Configure Client NFS & CSI Mountpoints]
+** xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew Expired NFS Kerberos Tickets]
+** xref:how/reference/role-variables.adoc[Role Variables Reference]

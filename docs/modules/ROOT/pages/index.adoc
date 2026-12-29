@@ -1,0 +1,37 @@
+= NFS & Autofs Mounts (`tcharl.nfs_client`)
+:description: FreeIPA-backed autofs NFSv4 client mounts, Kubernetes CSI mount preparation, and SSSD Kerberos ticket auto-renewal with tcharl.nfs_client.
+:keywords: ansible nfs client, freeipa automount autofs, sssd kerberos ticket renewal, nfs4 sec=krb5p, tcharl.nfs_client
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Runs right after `tcharl.nfs_server` (`2.6` → `2.7`) and before Kubernetes (`2.8`):** Ensures `nfs-utils`, FreeIPA automount maps, and SSSD `autofs` responders are active on `kube_node` before xref:orchestration::index.adoc[`tcharl.ansible_orchestration`] joins worker nodes and reconciles NFS `PersistentVolume` claims.
+* **No fragile boot-blocking `/etc/fstab` entries:** On-demand `autofs` soft mounts (`sec=krb5p`) prevent nodes from hanging at boot if the storage server restarts, while SSSD renews Kerberos tickets automatically in the background.
+* Rationale: xref:why/explanation/freeipa-automount-rationale.adoc[FreeIPA Automounts vs Static `/etc/fstab` & CSI Handoff].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.nfs_client FreeIPA automount maps and SSSD renewal pipeline]
+
+`tcharl.nfs_client` joins each consumer node to the `nfsclients` FreeIPA hostgroup, publishes `auto.master` and per-path maps in LDAP, starts `autofs`, and deploys `/etc/sssd/conf.d/50-nfs-client.conf`. See xref:what/explanation/sssd-autofs-architecture.adoc[FreeIPA Automount Maps & SSSD Renewal Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+configure_nfs: True
+nfs_mountpoints:
+  - host: host.internal.osgiliath.net
+    mountpoints:
+      - remote: /var/shared
+        local: /mnt/shared
+        insecure: False # -fstype=nfs4,rw,sec=krb5p,soft,rsize=8192,wsize=8192
+----
+
+* User recipe (Option A `autofs` & Option B CSI): xref:how/how-to/configure-mountpoints-user.adoc[Configure client NFS and CSI mountpoints]
+* Operator runbook (expired tickets): xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew expired NFS Kerberos tickets]
+* Server export companion: xref:nfs-server::index.adoc[Kerberos NFS Server (`tcharl.nfs_server`)]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

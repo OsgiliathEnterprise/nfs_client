@@ -1,0 +1,59 @@
+= Renew Expired NFS Kerberos Tickets
+:page-persona: admin
+:description: Operator runbook to purge stale keytab entries and re-enroll nfs and host Kerberos keytabs on datastore and client nodes when NFSv4 mounts expire.
+:keywords: renew nfs kerberos tickets, ipa-rmkeytab ipa-getkeytab nfs, kerberos nfs4 permission denied, tcharl.nfs_client admin
+
+[.lead]
+This operator runbook shows how to refresh expired or desynchronized Kerberos tickets and `/etc/krb5.keytab` principals on both the `datastore` server and `nfsclients` hosts so `sec=krb5p` NFSv4 mounts resume working.
+
+== Prerequisites
+
+* Root access (`sudo`) on the affected `datastore` and client hosts.
+* Credentials for the FreeIPA `admin` Kerberos principal (`kinit admin`).
+* Both hosts are enrolled in the platform FreeIPA domain (see xref:nfs-server::why/explanation/kerberos-vs-csi-exports.adoc[Storage Layers & Kerberos vs Subnet-Scoped CSI Exports]).
+
+include::partial$kerberos-sssd-autofs-mechanics.adoc[]
+
+== Steps
+
+=== 1. Refresh `nfs/` and `host/` Keytabs on the `datastore` Host
+
+SSH into the `datastore` server (replace `nfs.<domain>` with your NFS server's FQDN), authenticate as `admin`, and replace both `nfs/` and `host/` entries in `/etc/krb5.keytab`:
+
+[source,bash]
+----
+sudo kdestroy
+sudo kinit admin
+sudo ipa-rmkeytab -p nfs/nfs.<domain> -k /etc/krb5.keytab
+sudo ipa-getkeytab -p nfs/nfs.<domain> -k /etc/krb5.keytab
+sudo ipa-rmkeytab -p host/nfs.<domain> -k /etc/krb5.keytab
+sudo ipa-getkeytab -p host/nfs.<domain> -k /etc/krb5.keytab
+sudo systemctl restart rpc-gssd nfs-server
+----
+
+=== 2. Refresh the `host/` Keytab on Each Affected Client Host
+
+SSH into each affected NFS client node (replace `client.<domain>` with the node's FQDN) and re-fetch its `host/` keytab:
+
+[source,bash]
+----
+sudo kdestroy
+sudo kinit admin
+sudo ipa-rmkeytab -p host/client.<domain> -k /etc/krb5.keytab
+sudo ipa-getkeytab -p host/client.<domain> -k /etc/krb5.keytab
+sudo systemctl restart rpc-gssd sssd autofs
+----
+
+== Verification
+
+Inspect the refreshed keytab entries and trigger the automounted directory on the client node:
+
+[source,bash]
+----
+sudo klist -k /etc/krb5.keytab
+ls -la /mnt/shared
+mount | grep nfs4
+----
+
+* `klist -k` displays the incremented KVNO for `host/client.<domain>` (and `nfs/nfs.<domain>` on `datastore`).
+* `ls -la /mnt/shared` lists the remote directory contents without `Permission denied`, and `mount | grep nfs4` confirms `sec=krb5p`.

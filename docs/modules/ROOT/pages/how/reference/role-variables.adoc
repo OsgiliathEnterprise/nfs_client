@@ -1,0 +1,48 @@
+= Role Variables Reference (`tcharl.nfs_client`)
+:description: Default configuration variables for tcharl.nfs_client extracted from defaults/main.yml plus the nfs_mountpoints inventory structure.
+
+[.lead]
+Top-level default variables defined in `ansible/roles/tcharl.nfs_client/defaults/main.yml`, alongside the `configure_nfs` toggle and `nfs_mountpoints` list supplied via client `group_vars` (such as `kube_node`).
+
+// BEGIN AUTO-GENERATED: variables:tcharl.nfs_client -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`keytab_path` |`'/etc/krb5.keytab'` |-
+|`standalone_role` |`True` |-
+|`secure_logs` |`Yes` |-
+|`nfs_client_sssd_services` |`'nss, pam, ssh, sudo, autofs'` |-
+|`nfs_client_krb5_renewable_lifetime` |`'50d'` |-
+|`nfs_client_krb5_renew_interval` |`3600` |-
+|===
+// END AUTO-GENERATED
+
+== Inventory Contract (`nfs_mountpoints` List)
+
+When `configure_nfs: True` is set, `tcharl.nfs_client` iterates over `nfs_mountpoints`:
+
+[cols="2,2,4",options="header"]
+|===
+|Field |Default |Description
+
+|`host`
+|*(required)*
+|FQDN of the `datastore` NFSv4 server exporting the share (for example `host.internal.osgiliath.net`).
+
+|`mountpoints[].remote`
+|*(required)*
+|Exported path on the NFS server (for example `/var/shared`).
+
+|`mountpoints[].local`
+|*(optional when `csi_mount: Yes`)*
+|Local directory path on the client host managed by FreeIPA `autofs` (for example `/mnt/shared`).
+
+|`mountpoints[].insecure`
+|`False`
+|When `False`, mounts with `sec=krb5p` wire privacy. When `True`, omits `sec=krb5p` for subnet-scoped exports.
+
+|`mountpoints[].csi_mount`
+|`False`
+|When `Yes`/`True`, skips creating static local `autofs` maps so Kubernetes CSI or `PersistentVolume` definitions manage pod mounts directly.
+|===

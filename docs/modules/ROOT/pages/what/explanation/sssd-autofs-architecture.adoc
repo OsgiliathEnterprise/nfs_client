@@ -1,0 +1,20 @@
+= FreeIPA Automount Maps & SSSD Renewal Architecture
+:description: How tcharl.nfs_client reconciles FreeIPA nfsclients membership, ipaautomountmap/ipaautomountkey entries, autofs, and SSSD Kerberos renewal drop-ins.
+:keywords: freeipa ipaautomountmap, ipaautomountkey auto.master, sssd 50-nfs-client.conf, tcharl.nfs_client architecture
+
+[.lead]
+`tcharl.nfs_client` ensures `nfs-utils` is installed on every targeted host and, when `configure_nfs: True` and `nfs_mountpoints` is non-empty, reconciles FreeIPA hostgroups, automount maps, `autofs.service`, and SSSD drop-in configuration.
+
+image::architecture.svg[tcharl.nfs_client runtime architecture]
+
+include::partial$kerberos-sssd-autofs-mechanics.adoc[]
+
+== Reconciliation Mechanics
+
+1. **Package & hostgroup enrollment:** Installs `nfs-utils` (`tasks/prereq.yml`), ensures the `nfsclients` hostgroup exists in FreeIPA, and adds `<nfs_client_host>` as a member (`freeipa.ansible_freeipa.ipahostgroup`).
+2. **Per-mountpoint FreeIPA map generation (`tasks/nfs-client-automount-entry.yml`):** For every item under `nfs_mountpoints[].mountpoints` where `local` is defined and `csi_mount` is not `True`:
+   * Creates the local mount directory (`0755`, `root:root`).
+   * Creates `auto.<nfs_client_host>.<local-without-slashes>` in FreeIPA `location: default` (`ipaautomountmap`) and binds `<mountpoint.local>` to it inside `auto.master` (`ipaautomountkey`).
+   * **Secure key (`insecure: False` or omitted):** Publishes wildcard key `*` with `-fstype=nfs4,rw,sec=krb5p,soft,rsize=8192,wsize=8192 <server>:<remote>`.
+   * **Subnet key (`insecure: True`):** Publishes an IP-computed key with `-fstype=nfs4,rw,soft,rsize=8192,wsize=8192 <server>:<remote>` (without `sec=krb5p`).
+3. **Daemon & SSSD drop-in activation:** Starts and enables `autofs`, writes `/etc/sssd/conf.d/50-nfs-client.conf` (`0640`, `root:sssd`), and notifies `reload-automount` / `reload-sssd` handlers on changes.

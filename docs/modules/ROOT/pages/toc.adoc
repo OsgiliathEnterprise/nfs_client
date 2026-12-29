@@ -1,0 +1,19 @@
+= Table of Contents — NFS & Autofs Mounts
+:description: Complete Diataxis index for the tcharl.nfs_client Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.nfs_client` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/freeipa-automount-rationale.adoc[FreeIPA Automounts vs Static `/etc/fstab` & CSI Handoff]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/sssd-autofs-architecture.adoc[FreeIPA Automount Maps & SSSD Renewal Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide (User):** xref:how/how-to/configure-mountpoints-user.adoc[Configure Client NFS & CSI Mountpoints]
+* **How-To Guide (Admin):** xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew Expired NFS Kerberos Tickets]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

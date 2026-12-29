@@ -1,0 +1,77 @@
+= Configure Client NFS & CSI Mountpoints
+:page-persona: user
+:description: How to automount a Kerberos-protected NFSv4 export via FreeIPA autofs or prepare Kubernetes CSI mounts on client nodes with tcharl.nfs_client.
+:keywords: nfs client mountpoint ansible, freeipa autofs mountpoint, kubernetes csi_mount nfs, sec=krb5p, tcharl.nfs_client
+
+[.lead]
+This guide shows how to mount an NFSv4 export automatically on client nodes (`kube_node` or other FreeIPA-enrolled groups) using `tcharl.nfs_client` — either as a host-level FreeIPA `autofs` directory or as a Kubernetes CSI-managed share.
+
+== Prerequisites
+
+* The NFS export is configured on `datastore` (see xref:nfs-server::how/how-to/configure-datastore-exports-user.adoc[Configure Datastore LVM & NFS Exports]).
+* Target client nodes (for example `kube_node`) are enrolled in FreeIPA (`tcharl.ansible_securehost`).
+* You have edit access to `ansible/inventories/configure-vms/group_vars/` and can run `ansible-playbook`.
+
+include::partial$kerberos-sssd-autofs-mechanics.adoc[]
+
+== Steps
+
+=== 1. Declare `nfs_mountpoints` on Client Hosts
+
+Edit `ansible/inventories/configure-vms/group_vars/kube_node/vars.yml` (or your target client group's `vars.yml`) and choose the mount mode matching your workload:
+
+==== Option A: FreeIPA-Managed `autofs` Mountpoint (Local Directory)
+
+Use this option when hosts or interactive users access the shared directory directly on the node filesystem:
+
+[source,yaml]
+----
+configure_nfs: True
+nfs_mountpoints:
+  - host: host.internal.osgiliath.net
+    mountpoints:
+      - remote: /var/shared
+        local: /mnt/shared
+        insecure: False   # uses -fstype=nfs4,rw,sec=krb5p,soft,rsize=8192,wsize=8192
+----
+
+`tcharl.nfs_client` creates `/mnt/shared`, registers the host in `nfsclients`, publishes `auto.master` and per-mountpoint maps in FreeIPA, enables `autofs`, and configures SSSD Kerberos ticket auto-renewal (`krb5_renewable_lifetime = 50d`, `krb5_renew_interval = 3600`).
+
+==== Option B: Kubernetes CSI Mount (No Static Host Automount)
+
+Use this option when Kubernetes pods mount a subnet-scoped export dynamically via the cluster CSI driver rather than host-level `autofs`:
+
+[source,yaml]
+----
+configure_nfs: True
+nfs_mountpoints:
+  - host: host.internal.osgiliath.net
+    mountpoints:
+      - remote: /var/shared
+        csi_mount: Yes
+        insecure: True
+----
+
+=== 2. Apply the Configuration with Ansible
+
+Run `osgiliath-configure.yml` from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/configure-vms osgiliath-configure.yml --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+On a client node (for example `node1`), verify `autofs` and trigger the mount:
+
+[source,bash]
+----
+sudo systemctl status autofs
+ls -la /mnt/shared      # Option A: autofs mounts on first access
+mount | grep nfs4
+----
+
+* `autofs` reports `active (running)`.
+* For Option A, accessing `/mnt/shared` mounts `<server>:/var/shared` as `nfs4` with `sec=krb5p`.
+* If Kerberos-protected mounts fail after extended uptime with `Permission denied`, follow xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew Expired NFS Kerberos Tickets].

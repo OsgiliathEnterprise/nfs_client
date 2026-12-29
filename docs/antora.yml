@@ -1,0 +1,11 @@
+name: nfs-client
+title: NFS & Autofs Mounts
+version: ~
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    page-story-phase: configure
+    page-story-order: '26'
+    page-story-step: '2.7'
+    page-role-name: tcharl.nfs_client

@@ -1,0 +1,23 @@
+= FreeIPA Automounts vs Static `/etc/fstab` & CSI Handoff
+:description: Why Osgiliath manages client NFSv4 mounts via FreeIPA LDAP autofs maps and SSSD ticket renewal instead of static /etc/fstab entries.
+:keywords: freeipa autofs vs fstab, kerberos nfs4 renewal, kubernetes csi_mount, tcharl.nfs_client rationale
+
+[.lead]
+Mounting network storage across a multi-node cluster introduces two operational hazards: boot-time deadlocks when static `/etc/fstab` shares are unreachable, and mid-flight `Permission denied` errors when Kerberos tickets expire. `tcharl.nfs_client` eliminates both while coexisting cleanly with Kubernetes CSI volumes.
+
+== Why FreeIPA `autofs` Instead of `/etc/fstab`?
+
+* **Resilient on-demand mounting:** `autofs` mounts `<local>` only when a user or service accesses the directory, using `soft` NFSv4 semantics so temporary network glitches or `datastore` maintenance windows never wedge guest boot sequences.
+* **Single source of truth in FreeIPA:** Automount maps (`auto.master` and per-host sub-maps) live inside FreeIPA's directory service (`location: default`) and are served dynamically to enrolled hosts through SSSD's `autofs` responder.
+* **End-to-end wire encryption (`sec=krb5p`):** Secured host mounts encrypt NFSv4 RPC payloads in transit with Kerberos privacy (`krb5p`), protecting sensitive files shared across VM networks.
+
+== Why SSSD Auto-Renewal + Manual Keytab Escape Hatch?
+
+Long-running VMs keep NFS shares mounted for weeks. `tcharl.nfs_client` configures SSSD (`50-nfs-client.conf`) with a 50-day renewable lifetime (`krb5_renewable_lifetime = 50d`) and hourly renewal (`krb5_renew_interval = 3600`). When uptime surpasses the maximum renewable ceiling or FreeIPA rotates service principals, operators refresh host keytabs without rebuilding nodes via xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew Expired NFS Kerberos Tickets].
+
+== Host `autofs` vs Kubernetes `csi_mount: Yes`
+
+Not every NFS export belongs in host `autofs`:
+
+* **Host-level filesystem access (`csi_mount` omitted or `False`):** Creates the local directory and publishes FreeIPA `autofs` maps.
+* **Pod-level dynamic storage (`csi_mount: Yes`):** Installs `nfs-utils`, enrolls the node in `nfsclients`, and configures SSSD, while deliberately skipping static host `autofs` maps so Kubernetes CSI drivers or xref:orchestration::index.adoc[`tcharl.ansible_orchestration`] `PersistentVolume` definitions mount the export cleanly per pod.

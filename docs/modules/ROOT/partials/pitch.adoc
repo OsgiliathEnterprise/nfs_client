@@ -1,0 +1,1 @@
+**Automates FreeIPA-driven `autofs` NFSv4 mounts and SSSD Kerberos ticket renewal (`tcharl.nfs_client`) across `kube_node` and consumer hosts** — publishing centralized `auto.master` maps with `sec=krb5p` privacy (or delegating CSI-managed shares to Kubernetes) while renewing tickets hourly up to a 50-day lifetime.
