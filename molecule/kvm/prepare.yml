@@ -30,10 +30,12 @@
         idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
-- name: Expose prepare IPA clients
+- name: Prepare Ceph and NFS client IPA clients
   hosts:
    - datastore
    - consumer
+  vars:
+    hostname: "{{ inventory_hostname }}"
   tasks:
     - name: "install fedora ansible prerequisites"
       ansible.builtin.raw: dnf install -y python3 python3-libdnf5
@@ -43,6 +45,7 @@
         name: tcharl.ansible_securehost
       vars:
         standalone_role: False
+        idm_client_group: ceph
         secure_logs: False
         skip_hostname_assert: True
         skip_nameserver_assert: True
@@ -55,6 +58,7 @@
         name: tcharl.ansible_nameserver
       vars:
         standalone_role: False
+        idm_client_group: ceph
         secure_logs: False
         skip_hostname_assert: True
         skip_nameserver_assert: True
@@ -63,32 +67,45 @@
         idm_preferred_nic: "ens5"
         company_realm_password: '123ADMin'
         company_ad_password: '123ADmPass'
-- name: Expose NFS
-  hosts: datastore
-  tasks:
-    - include_role:
-        name: tcharl.nfs_server
-      vars:
-        secure_logs: False
-        skip_hostname_assert: True
-        skip_nameserver_assert: True
-        preferred_nic: "ens5"
-        idm_preferred_nic: "ens5"
-        company_domain: "{{ lookup('env', 'MOLECULE_DOMAIN') | default('nfsc.test', true) }}"
-        company_realm_password: '123ADMin'
-        company_ad_password: '123ADmPass'
-        lvm_groups:
-          - vgname: non-persistent
-            disks:
-              - /dev/vdb
+
+- name: Deploy Ceph core cluster
+  hosts: ceph:mons:mgrs:osds:mdss
+  strategy: linear
+  any_errors_fatal: true
+  vars_files:
+    - "{{ playbook_dir }}/../common/cluster-vars.yml"
+  vars:
+    ceph_core_orchestration: true
+    standalone_role: false
+    manage_lvm: true
+    osd_pool_default_size: 1
+    osd_pool_default_min_size: 1
+    ceph_test_osd_disk: /dev/vdb
+    lvm_groups:
+      - vgname: ceph_osds
+        disks:
+          - "{{ ceph_test_osd_disk }}"
+        create: true
+        lvmetanames:
+          - lvname: osd_data
+            size: 8G
             create: true
-            lvmetanames:
-              - lvname: nfs_exposed
-                size: 512M
-                create: true
-                filesystem: xfs
-                expose_nfs: True
-                mntp: /var/nfs
-                mount: true
-        manage_lvm: true
-        configure_nfs: True
+            ceph_osd: true
+            ceph_class: hdd
+  tasks:
+    - name: Deploy Ceph core phases
+      ansible.builtin.include_role:
+        name: tcharl.ceph
+
+- name: Deploy Ceph NFS gateways
+  hosts: nfss
+  become: true
+  any_errors_fatal: true
+  serial: 1
+  vars_files:
+    - "{{ playbook_dir }}/../common/cluster-vars.yml"
+  tasks:
+    - name: Run NFS gateway phase
+      ansible.builtin.include_role:
+        name: tcharl.ceph
+        tasks_from: nfss.yml

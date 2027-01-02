@@ -30,8 +30,8 @@ def test_consumer_automount_map_exists(host):
     with host.sudo():
         command = rf"""echo '123ADMin' | \
         kinit admin > /dev/null && \
-        ipa automountmap-find default auto.consumer.{DOMAIN}.net | \
-        grep -c 'auto.consumer.{DOMAIN}.net'"""
+        ipa automountmap-find default auto.consumer.{DOMAIN}.mntshared | \
+        grep -c 'auto.consumer.{DOMAIN}.mntshared'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
 
@@ -40,7 +40,7 @@ def test_auto_master_key_for_consumer_exists(host):
     with host.sudo():
         command = r"""echo '123ADMin' | \
         kinit admin > /dev/null && \
-        ipa automountkey-find default auto.master /net | \
-        grep -c '/net'"""
+        ipa automountkey-find default auto.master /mnt/shared | \
+        grep -c '/mnt/shared'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout

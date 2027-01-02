@@ -28,11 +28,11 @@ When `configure_nfs: True` is set, `tcharl.nfs_client` iterates over `nfs_mountp
 
 |`host`
 |*(required)*
-|FQDN of the `datastore` NFSv4 server exporting the share (for example `host.internal.osgiliath.net`).
+|FQDN of the Ceph `nfss` Ganesha gateway exporting the pseudo-path (for example `host.internal.osgiliath.net`). See xref:ceph::how/reference/role-variables.adoc[Ceph variables].
 
 |`mountpoints[].remote`
 |*(required)*
-|Exported path on the NFS server (for example `/var/shared`).
+|CephFS export pseudo-path declared by `ceph_exports` (for example `/kube-share`).
 
 |`mountpoints[].local`
 |*(optional when `csi_mount: Yes`)*
@@ -40,7 +40,7 @@ When `configure_nfs: True` is set, `tcharl.nfs_client` iterates over `nfs_mountp
 
 |`mountpoints[].insecure`
 |`False`
-|When `False`, mounts with `sec=krb5p` wire privacy. When `True`, omits `sec=krb5p` for subnet-scoped exports.
+|When `False`, mounts with `sec=krb5p` wire privacy. When `True`, uses AUTH_SYS and requires a matching Ganesha export with `insecure: True`; use `allowed_clients` on the Ceph export for CIDR restrictions.
 
 |`mountpoints[].csi_mount`
 |`False`

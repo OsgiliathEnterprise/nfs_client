@@ -7,9 +7,14 @@ roles:
   - name: robertdebock.core_dependencies
     src: git+https://github.com/robertdebock/ansible-role-core_dependencies.git
     version: 2.7.0
-  - name: tcharl.nfs_server
-    src: git+https://github.com/OsgiliathEnterprise/nfs_server.git
-    version: v2.0.13
+  # ceph-ansible provides the Ceph roles, modules, and plugins used by
+  # tcharl.ceph. Pin the stable-10.0 commit used by the Ceph role.
+  - src: git+https://github.com/ceph/ceph-ansible
+    name: ceph-ansible
+    version: 77af0127270f5094a65f4dc2fc4ef43c4e9367ee
+  - name: tcharl.ceph
+    src: git+https://github.com/OsgiliathEnterprise/ansible-ceph.git
+    version: master
   - name: tcharl.freeipa_server
     src: git+https://github.com/OsgiliathEnterprise/freeipa_server.git
     version: v2.1.17

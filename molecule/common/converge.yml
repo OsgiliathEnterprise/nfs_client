@@ -1,0 +1,24 @@
+---
+- name: Configure the remote NFS client
+  hosts: consumer
+  become: true
+  any_errors_fatal: true
+  vars_files:
+    - "{{ playbook_dir }}/../common/cluster-vars.yml"
+  vars:
+    standalone_role: false
+    secure_logs: false
+    configure_nfs: true
+    nfs_mountpoints:
+      - host: "{{ groups['nfss'][0] }}"
+        mountpoints:
+          # Avoid Fedora's default /net -hosts map, which overrides IPA autofs maps.
+          - local: /mnt/shared
+            remote: /cephfs-test
+  pre_tasks:
+    - name: Install automount support
+      ansible.builtin.package:
+        name: autofs
+        state: present
+  roles:
+    - role: tcharl.nfs_client
