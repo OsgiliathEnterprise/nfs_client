@@ -1,6 +1,6 @@
 .Shared Kerberos, SSSD & FreeIPA `autofs` Mechanics
 ****
-* **Host & service keytabs (`/etc/krb5.keytab`):** Kerberos-protected mounts (`sec=krb5p`) require valid keys on both sides — `nfs/<datastore-fqdn>` + `host/<datastore-fqdn>` on the `datastore` server (xref:nfs-server::index.adoc[`tcharl.nfs_server`]) and `host/<client-fqdn>` on every `nfsclients` node.
+* **Host & service keytabs (`/etc/krb5.keytab`):** Kerberos-protected mounts (`sec=krb5p`) require valid keys on both sides — `nfs/<datastore-fqdn>` + `host/<datastore-fqdn>` on the `datastore` Ganesha gateway (xref:ceph::what/explanation/podman-daemons-crush-rgw-ganesha-architecture.adoc[`tcharl.ceph`]) and `host/<client-fqdn>` on every `nfsclients` node.
 * **Centralized FreeIPA automount maps:** For non-CSI entries (`csi_mount` omitted or `False`), `tcharl.nfs_client` registers `auto.<client-fqdn>.<local-slug>` in FreeIPA's `default` location and links it from `auto.master` (`-fstype=nfs4,rw,sec=krb5p,soft,rsize=8192,wsize=8192` when `insecure: False`).
 * **SSSD ticket auto-renewal (`/etc/sssd/conf.d/50-nfs-client.conf`):** Enables the `autofs` responder (`nss, pam, ssh, sudo, autofs`) and configures `krb5_renewable_lifetime = 50d` with `krb5_renew_interval = 3600` (hourly refresh). Once tickets exceed their maximum renewable window or keytab KVNOs drift, re-fetch keytabs via `ipa-rmkeytab` / `ipa-getkeytab`.
 ****

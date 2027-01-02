@@ -4,32 +4,34 @@
 :keywords: renew nfs kerberos tickets, ipa-rmkeytab ipa-getkeytab nfs, kerberos nfs4 permission denied, tcharl.nfs_client admin
 
 [.lead]
-This operator runbook shows how to refresh expired or desynchronized Kerberos tickets and `/etc/krb5.keytab` principals on both the `datastore` server and `nfsclients` hosts so `sec=krb5p` NFSv4 mounts resume working.
+This operator runbook shows how to refresh expired or desynchronized Kerberos tickets and `/etc/krb5.keytab` principals on both the `datastore` Ganesha gateway and `nfsclients` hosts so `sec=krb5p` NFSv4 mounts resume working.
 
 == Prerequisites
 
 * Root access (`sudo`) on the affected `datastore` and client hosts.
 * Credentials for the FreeIPA `admin` Kerberos principal (`kinit admin`).
-* Both hosts are enrolled in the platform FreeIPA domain (see xref:nfs-server::why/explanation/kerberos-vs-csi-exports.adoc[Storage Layers & Kerberos vs Subnet-Scoped CSI Exports]).
+* Both hosts are enrolled in the platform FreeIPA domain (see xref:ceph::why/explanation/unified-idm-governed-object-and-file-storage.adoc[Unified IdM-Governed S3 & Kerberos NFS Storage]).
 
 include::partial$kerberos-sssd-autofs-mechanics.adoc[]
 
 == Steps
 
-=== 1. Refresh `nfs/` and `host/` Keytabs on the `datastore` Host
+=== 1. Refresh `nfs/` and `host/` Keytabs on the Ceph Ganesha Gateway
 
-SSH into the `datastore` server (replace `nfs.<domain>` with your NFS server's FQDN), authenticate as `admin`, and replace both `nfs/` and `host/` entries in `/etc/krb5.keytab`:
+SSH into the `datastore` Ganesha gateway (the platform inventory uses `host.internal.osgiliath.net`; replace `host.<domain>` with the `nfss` gateway FQDN), authenticate as `admin`, and replace both `nfs/` and `host/` entries in `/etc/krb5.keytab`:
 
 [source,bash]
 ----
 sudo kdestroy
 sudo kinit admin
-sudo ipa-rmkeytab -p nfs/nfs.<domain> -k /etc/krb5.keytab
-sudo ipa-getkeytab -p nfs/nfs.<domain> -k /etc/krb5.keytab
-sudo ipa-rmkeytab -p host/nfs.<domain> -k /etc/krb5.keytab
-sudo ipa-getkeytab -p host/nfs.<domain> -k /etc/krb5.keytab
-sudo systemctl restart rpc-gssd nfs-server
+sudo ipa-rmkeytab -p nfs/host.<domain> -k /etc/krb5.keytab
+sudo ipa-getkeytab -p nfs/host.<domain> -k /etc/krb5.keytab
+sudo ipa-rmkeytab -p host/host.<domain> -k /etc/krb5.keytab
+sudo ipa-getkeytab -p host/host.<domain> -k /etc/krb5.keytab
+sudo systemctl restart "ceph-nfs@$(hostname -s)"
 ----
+
+By default, the Ganesha systemd unit is `ceph-nfs@<short-hostname>` (for example `ceph-nfs@host`), while the FreeIPA service principal is `nfs/<gateway-fqdn>` (for example `nfs/host.internal.osgiliath.net`).
 
 === 2. Refresh the `host/` Keytab on Each Affected Client Host
 
@@ -55,5 +57,5 @@ ls -la /mnt/shared
 mount | grep nfs4
 ----
 
-* `klist -k` displays the incremented KVNO for `host/client.<domain>` (and `nfs/nfs.<domain>` on `datastore`).
+* `klist -k` displays the incremented KVNO for `host/client.<domain>` (and `nfs/host.<domain>` on the Ganesha gateway).
 * `ls -la /mnt/shared` lists the remote directory contents without `Permission denied`, and `mount | grep nfs4` confirms `sec=krb5p`.

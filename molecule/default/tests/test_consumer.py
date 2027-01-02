@@ -1,9 +1,31 @@
 import os
+import uuid
 import testinfra.utils.ansible_runner
 DOMAIN = os.environ.get("MOLECULE_DOMAIN", "nfsc.test")
 testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
     os.environ["MOLECULE_INVENTORY_FILE"]
 ).get_hosts("consumer")
+
+
+def _inventory_hosts(group):
+    runner = testinfra.utils.ansible_runner.AnsibleRunner(
+        os.environ["MOLECULE_INVENTORY_FILE"]
+    )
+    return runner.get_hosts(group)
+
+
+def test_ceph_manager_runs_off_datastore(host):
+    managers = set(_inventory_hosts("mgrs"))
+    assert managers
+    for group in ("mons", "osds", "mdss", "nfss"):
+        assert not managers & set(_inventory_hosts(group))
+
+    short_name = host.check_output("hostname -s").strip()
+    with host.sudo():
+        containers = host.check_output(
+            "podman ps --format '{{.Names}}'"
+        ).splitlines()
+    assert f"ceph-mgr-{short_name}" in containers
 
 
 def test_autofs_is_activated_in_sssd(host):
@@ -55,7 +77,7 @@ def test_sssd_service_is_active(host):
 
 def test_mountpoint_directory_exists(host):
     with host.sudo():
-        command = r"""test -d /net && echo present"""
+        command = r"""test -d /mnt/shared && echo present"""
         cmd = host.run(command)
     assert 'present' in cmd.stdout
 
@@ -66,6 +88,35 @@ def test_nfs_is_mounted_through_autofs(host):
         echo '123ADMin' | \
         kinit admin > /dev/null && \
         mount | \
-        grep -c 'on /net type autofs'"""
+        grep -c 'on /mnt/shared type autofs'"""
         cmd = host.run(command)
     assert '1' in cmd.stdout
+
+
+def test_cephfs_pseudo_path_is_mounted(host):
+    with host.sudo():
+        cmd = host.run(
+            "ls /mnt/shared/cephfs-test/ > /dev/null && "
+            "findmnt -n -o SOURCE,OPTIONS --target /mnt/shared/cephfs-test/"
+        )
+    assert cmd.exit_status == 0
+    assert f"datastore.{DOMAIN}:/cephfs-test" in cmd.stdout
+    assert "sec=krb5p" in cmd.stdout
+
+
+def test_cephfs_file_round_trip(host):
+    path = f"/mnt/shared/cephfs-test/nfs-molecule-{uuid.uuid4().hex}"
+    with host.sudo():
+        mounted = host.run("ls /mnt/shared/cephfs-test/ > /dev/null")
+        assert mounted.rc == 0, mounted.stderr
+        mount = host.check_output(
+            "findmnt -n -o SOURCE,OPTIONS --target /mnt/shared/cephfs-test"
+        )
+        assert f"datastore.{DOMAIN}:/cephfs-test" in mount
+        assert "sec=krb5p" in mount
+        payload = "ceph molecule NFS round trip"
+        try:
+            host.check_output(f"printf '%s' '{payload}' > {path}")
+            assert host.check_output(f"cat {path}") == payload
+        finally:
+            host.run(f"rm -f {path}")

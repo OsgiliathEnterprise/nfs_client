@@ -8,7 +8,7 @@ This guide shows how to mount an NFSv4 export automatically on client nodes (`ku
 
 == Prerequisites
 
-* The NFS export is configured on `datastore` (see xref:nfs-server::how/how-to/configure-datastore-exports-user.adoc[Configure Datastore LVM & NFS Exports]).
+* The CephFS/Ganesha export is declared on `datastore` with `ceph_exports` (`type: nfs`, `backend: cephfs`, and `pseudo_path`) (see xref:ceph::how/how-to/deploy-ceph-s3-and-nfs-admin.adoc[Deploy Containerized Ceph, S3 RGW & NFS-Ganesha]).
 * Target client nodes (for example `kube_node`) are enrolled in FreeIPA (`tcharl.ansible_securehost`).
 * You have edit access to `ansible/inventories/configure-vms/group_vars/` and can run `ansible-playbook`.
 
@@ -30,7 +30,7 @@ configure_nfs: True
 nfs_mountpoints:
   - host: host.internal.osgiliath.net
     mountpoints:
-      - remote: /var/shared
+      - remote: /kube-share
         local: /mnt/shared
         insecure: False   # uses -fstype=nfs4,rw,sec=krb5p,soft,rsize=8192,wsize=8192
 ----
@@ -47,9 +47,9 @@ configure_nfs: True
 nfs_mountpoints:
   - host: host.internal.osgiliath.net
     mountpoints:
-      - remote: /var/shared
+      - remote: /kube-share
         csi_mount: Yes
-        insecure: True
+        insecure: False
 ----
 
 === 2. Apply the Configuration with Ansible
@@ -73,5 +73,5 @@ mount | grep nfs4
 ----
 
 * `autofs` reports `active (running)`.
-* For Option A, accessing `/mnt/shared` mounts `<server>:/var/shared` as `nfs4` with `sec=krb5p`.
+* For Option A, accessing `/mnt/shared` mounts `host.internal.osgiliath.net:/kube-share` as `nfs4` with `sec=krb5p`; the remote value must equal the declared Ceph export `pseudo_path`. Option B retains `csi_mount` as a client-side option and must use the same security mode as the Ganesha export.
 * If Kerberos-protected mounts fail after extended uptime with `Permission denied`, follow xref:how/how-to/renew-nfs-tickets-admin.adoc[Renew Expired NFS Kerberos Tickets].

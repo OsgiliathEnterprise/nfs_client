@@ -19,3 +19,7 @@ roles:
   - name: mrlesmithjr.manage_lvm
     src: git+https://github.com/mrlesmithjr/ansible-manage-lvm.git
     version: v0.2.14
+  # Local roles, including tcharl.ceph, resolve from the monorepo.
+  - src: git+https://github.com/ceph/ceph-ansible
+    name: ceph-ansible
+    version: 77af0127270f5094a65f4dc2fc4ef43c4e9367ee

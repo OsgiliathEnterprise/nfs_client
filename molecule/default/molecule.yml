@@ -6,6 +6,7 @@ dependency:
     role-file: ${REQUIREMENTS_PATH:-requirements-standalone.yml}
     requirements-file: requirements-collections.yml
     no-deps: true
+    force: true
 driver:
   name: vagrant
   # Molecule does not merge lists: override with the full option set.
@@ -53,12 +54,17 @@ platforms:
     groups:
       - ipaclients
       - datastore
+      - ceph
+      - mons
+      - osds
+      - mdss
+      - nfss
     provider_raw_config_args:
       - "customize ['storagectl', :id, '--name', 'IDE', '--hostiocache', 'on']"
     provider_override_args:
       - "persistent_storage.enabled = true"
       - "persistent_storage.location = 'molecule-volumes.vdi'"
-      - "persistent_storage.size = 10"
+      - "persistent_storage.size = 10240"
       - "persistent_storage.mount = false"
       - "persistent_storage.diskdevice = '/dev/sdb'"
   - name: consumer.${MOLECULE_DOMAIN:-nfsc.test}
@@ -76,9 +82,16 @@ platforms:
     groups:
       - ipaclients
       - consumer
+      - ceph
+      - mgrs
 provisioner:
   name: ansible
   env:
+    ANSIBLE_ROLES_PATH: "${HOME}/.ansible/roles/ceph-ansible/ceph-ansible/roles:${MOLECULE_PROJECT_DIRECTORY}/../community:${MOLECULE_PROJECT_DIRECTORY}/../oss:${MOLECULE_PROJECT_DIRECTORY}/..:${HOME}/.ansible/roles:${MOLECULE_PROJECT_DIRECTORY}/../community/ceph-ansible/ceph-ansible/roles"
+    ANSIBLE_LIBRARY: "${HOME}/.ansible/roles/ceph-ansible/ceph-ansible/library:${MOLECULE_PROJECT_DIRECTORY}/../community/ceph-ansible/ceph-ansible/library"
+    ANSIBLE_MODULE_UTILS: "${HOME}/.ansible/roles/ceph-ansible/ceph-ansible/module_utils:${MOLECULE_PROJECT_DIRECTORY}/../community/ceph-ansible/ceph-ansible/module_utils"
+    ANSIBLE_FILTER_PLUGINS: "${HOME}/.ansible/roles/ceph-ansible/ceph-ansible/plugins/filter:${MOLECULE_PROJECT_DIRECTORY}/../community/ceph-ansible/ceph-ansible/plugins/filter"
+    ANSIBLE_ACTION_PLUGINS: "${HOME}/.ansible/roles/ceph-ansible/ceph-ansible/plugins/actions:${MOLECULE_PROJECT_DIRECTORY}/../community/ceph-ansible/ceph-ansible/plugins/actions"
     ANSIBLE_COLLECTIONS_PATH: "${MOLECULE_PROJECT_DIRECTORY}/../community-collections:${HOME}/.ansible/collections:/usr/share/ansible/collections"
     ANSIBLE_VERBOSITY: 2
   config_options:

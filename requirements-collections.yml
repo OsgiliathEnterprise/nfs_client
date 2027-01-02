@@ -6,3 +6,9 @@ collections:
     version: 14.1.0
   - name: git+https://github.com/ansible-collections/ansible.utils.git
     version: v6.1.1
+  - name: git+https://github.com/ansible-collections/ansible.posix.git
+    version: 2.2.2
+  - name: git+https://github.com/ansible-collections/community.crypto.git
+    version: 3.7.0
+  - name: git+https://opendev.org/openstack/ansible-config_template
+    version: 3.0.1

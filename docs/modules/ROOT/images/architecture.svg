@@ -5,8 +5,8 @@
   <rect x="24" y="64" width="192" height="158" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
   <text x="120" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">kube_node Inventory</text>
   <text x="120" y="112" text-anchor="middle" font-size="11" font-family="monospace" fill="#1d4ed8">nfs_mountpoints:</text>
-  <text x="120" y="134" text-anchor="middle" font-size="10.5" fill="#334155">• host: datastore FQDN</text>
-  <text x="120" y="152" text-anchor="middle" font-size="10.5" fill="#334155">• remote: /var/shared</text>
+  <text x="120" y="134" text-anchor="middle" font-size="10.5" fill="#334155">• host: host FQDN</text>
+  <text x="120" y="152" text-anchor="middle" font-size="10.5" fill="#334155">• remote: /kube-share</text>
   <text x="120" y="170" text-anchor="middle" font-size="10.5" fill="#334155">• local: /mnt/shared</text>
   <text x="120" y="188" text-anchor="middle" font-size="10.5" fill="#334155">• insecure / csi_mount</text>
   <text x="120" y="206" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#1e3a8a">configure_nfs: True</text>
